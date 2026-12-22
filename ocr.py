@@ -1,15 +1,11 @@
 import base64
-import os
 import sys
 from pathlib import Path
 
 import requests
-from dotenv import load_dotenv
 
-load_dotenv()
-
-API_KEY = os.getenv("BAIDU_API_KEY", "")
-SECRET_KEY = os.getenv("BAIDU_SECRET_KEY", "")
+from config import BAIDU_API_KEY as API_KEY
+from config import BAIDU_SECRET_KEY as SECRET_KEY
 
 TOKEN_URL = "https://aip.baidubce.com/oauth/2.0/token"
 VAT_INVOICE_URL = "https://aip.baidubce.com/rest/2.0/ocr/v1/vat_invoice"

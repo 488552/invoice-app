@@ -4,6 +4,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 import re
 
+from config import now_cst
+
 BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "invoice.db"
 
@@ -117,8 +119,6 @@ def _save(values: dict) -> None:
 def save_ok(file_hash, file_name, file_size, fields, raw_json, log_id,
             warnings: str = "", status: str = "ok") -> None:
     """识别成功：写入结构化字段。"""
-    from datetime import datetime
-
     values = {
         "file_name": file_name,
         "file_hash": file_hash,
@@ -138,15 +138,13 @@ def save_ok(file_hash, file_name, file_size, fields, raw_json, log_id,
         "warnings": warnings,
         "raw_json": raw_json,
         "log_id": log_id,
-        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "created_at": now_cst().isoformat(timespec="seconds"),
     }
     _save(values)
 
 
 def save_failed(file_hash, file_name, file_size, error_msg) -> None:
     """识别失败：仍然留一条记录，标记 status='failed'。"""
-    from datetime import datetime
-
     previous = find_by_hash(file_hash) or {}
     values = {
         "file_name": file_name,
@@ -167,7 +165,7 @@ def save_failed(file_hash, file_name, file_size, error_msg) -> None:
         "warnings": previous.get("warnings", ""),
         "raw_json": previous.get("raw_json", ""),
         "log_id": previous.get("log_id", ""),
-        "created_at": previous.get("created_at") or datetime.now().isoformat(timespec="seconds"),
+        "created_at": previous.get("created_at") or now_cst().isoformat(timespec="seconds"),
     }
     _save(values)
 

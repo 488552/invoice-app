@@ -1,7 +1,8 @@
+import base64
 import hashlib
 import json
+import secrets
 import uuid
-from datetime import date
 from io import BytesIO
 from pathlib import Path
 
@@ -14,9 +15,14 @@ from openpyxl.utils import get_column_letter
 
 import db
 from checks import validate
+from config import APP_PASSWORD, APP_USER, ENABLE_DOCS, now_cst
 from ocr import recognize_invoice
 
-app = FastAPI()
+app = FastAPI(
+    docs_url="/docs" if ENABLE_DOCS else None,
+    redoc_url="/redoc" if ENABLE_DOCS else None,
+    openapi_url="/openapi.json" if ENABLE_DOCS else None,
+)
 
 BASE_DIR = Path(__file__).parent
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -28,6 +34,34 @@ MAX_BYTES = 6 * 1024 * 1024
 db.init_db()
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+
+PUBLIC_PATHS = {"/health"}
+
+if not APP_PASSWORD:
+    print("[警告] 未设置 APP_PASSWORD：服务对所有人开放，仅适合本机或局域网测试")
+
+
+@app.middleware("http")
+async def basic_auth(request: Request, call_next):
+    """HTTP Basic 认证：浏览器会自己弹窗，不需要写登录页。"""
+    if not APP_PASSWORD or request.url.path in PUBLIC_PATHS:
+        return await call_next(request)
+
+    header = request.headers.get("authorization", "")
+    if header.startswith("Basic "):
+        try:
+            raw = base64.b64decode(header[6:]).decode("utf-8")
+        except Exception:
+            raw = ""
+        user, _, password = raw.partition(":")
+        if secrets.compare_digest(user, APP_USER) and secrets.compare_digest(password, APP_PASSWORD):
+            return await call_next(request)
+
+    return Response(
+        status_code=401,
+        content="需要登录",
+        headers={"WWW-Authenticate": 'Basic realm="invoice"'},
+    )
 
 
 def row_to_invoice(row: dict) -> dict:
@@ -72,7 +106,7 @@ def get_invoices(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge
 
 @app.get("/stats")
 def get_stats():
-    return db.stats(date.today().strftime("%Y-%m"))
+    return db.stats(now_cst().strftime("%Y-%m"))
 
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -129,7 +163,7 @@ def _build_export():
     buffer = BytesIO()
     wb.save(buffer)
 
-    filename = "invoices_" + date.today().isoformat() + ".xlsx"
+    filename = "invoices_" + now_cst().date().isoformat() + ".xlsx"
     return buffer.getvalue(), filename
 
 
