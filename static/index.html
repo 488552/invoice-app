@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>票据夹</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F172A'/%3E%3Cpath d='M11 8h7l4 4v12a1 1 0 0 1-1 1H11a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z' fill='%23FDFBF7'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --row-hover: #F1F5F9;
+    --ink: #020617;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --border: #E2E8F0;
+    --primary: #0F172A;
+    --accent: #A16207;
+    --danger: #DC2626;
+    --focus: #1E3A8A;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num {
+    font-family: ui-monospace, Consolas, "SF Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* ---------- 顶部 ---------- */
+
+  .bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    line-height: 1.3;
+  }
+
+  .bar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .count {
+    font-size: 13px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .count b {
+    color: var(--ink);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 汇总 ---------- */
+
+  .kpi {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .kpi > div { background: var(--surface); padding: 12px 16px; }
+
+  .k-label {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-bottom: 2px;
+  }
+
+  .k-value {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .k-value.accent { color: var(--accent); }
+
+  /* ---------- 按月 ---------- */
+
+  .months { margin-top: 24px; }
+
+  .months h2 {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-3);
+    margin: 0 0 8px;
+  }
+
+  .m-row {
+    display: grid;
+    grid-template-columns: 64px 1fr 104px;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+
+  .m-label { color: var(--ink-3); }
+
+  .m-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .m-bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+  }
+
+  .m-value { text-align: right; color: var(--ink-2); }
+
+  /* ---------- 工具条 ---------- */
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .toolbar .hint {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .toolbar .status {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--ink-2);
+    min-height: 20px;
+  }
+
+  .toolbar .status.err { color: var(--danger); }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .btn {
+    height: 36px;
+    padding: 0 16px;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: #1E293B; }
+
+  .btn:disabled {
+    background: var(--border);
+    color: var(--ink-3);
+    cursor: default;
+  }
+
+  .btn-ghost {
+    height: 32px;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+
+  .btn-ghost:hover { background: var(--row-hover); }
+
+  a.btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  .btn-ghost:disabled {
+    color: #CBD5E1;
+    cursor: default;
+    background: var(--surface);
+  }
+
+  /* ---------- 表格 ---------- */
+
+  .sheet {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-3);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead th .unit {
+    color: #94A3B8;
+    font-weight: 400;
+  }
+
+  tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+
+  tbody tr:hover { background: var(--row-hover); }
+
+  .c-thumb { width: 56px; padding-right: 0 !important; }
+
+  .thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .seller {
+    font-weight: 700;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .inv-num {
+    font-size: 12px;
+    color: var(--ink-3);
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .c-date {
+    width: 108px;
+    font-size: 13px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .c-type {
+    width: 148px;
+    font-size: 12px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .c-amount {
+    width: 132px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .amount {
+    font-family: ui-monospace, Consolas, "SF Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -.01em;
+  }
+
+  .flag {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--danger);
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  }
+
+  .flag.warn { color: #B45309; }
+
+  .warn-text {
+    margin-top: 2px;
+    font-size: 11px;
+    color: #B45309;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  tbody tr.is-warn { background: #FFFDF5; }
+  tbody tr.is-warn:hover { background: #FEF9E7; }
+
+  .empty {
+    padding: 56px 24px;
+    text-align: center;
+  }
+
+  .empty strong {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .empty span {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  /* ---------- 分页 ---------- */
+
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .pager .page-no { margin-left: auto; }
+
+  /* ---------- 响应式 ---------- */
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 640px) {
+    .page { padding: 24px 16px 48px; }
+    .c-type, thead th.c-type { display: none; }
+    .c-date, thead th.c-date { width: auto; }
+    thead th, tbody td { padding-left: 12px; padding-right: 12px; }
+    .toolbar .status { margin-left: 0; width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="bar">
+    <h1>票据夹</h1>
+    <div class="bar-right">
+      <span class="count">共 <b id="total">0</b> 张</span>
+      <a class="btn-ghost" href="/export.xlsx" download>导出 Excel</a>
+    </div>
+  </div>
+
+  <div class="kpi">
+    <div>
+      <span class="k-label">合计</span>
+      <span class="k-value accent num" id="k-total">¥0.00</span>
+    </div>
+    <div>
+      <span class="k-label">本月</span>
+      <span class="k-value num" id="k-month">¥0.00</span>
+    </div>
+    <div>
+      <span class="k-label">本月张数</span>
+      <span class="k-value num" id="k-month-count">0</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" id="pick">选择图片</button>
+    <span class="hint">JPG / PNG / BMP,不超过 6MB</span>
+    <span class="status" id="status" role="status" aria-live="polite"></span>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+
+  <div class="sheet">
+    <table>
+      <thead>
+        <tr>
+          <th class="c-thumb"><span class="sr-only">预览</span></th>
+          <th>销售方</th>
+          <th class="c-date">开票日期</th>
+          <th class="c-type">发票类型</th>
+          <th class="c-amount">金额 <span class="unit">元</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <section class="months" id="months" hidden>
+    <h2>近 6 个月</h2>
+    <div id="month-rows"></div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</div>
+
+<script>
+const fileInput = document.getElementById('file');
+const pickBtn = document.getElementById('pick');
+const statusEl = document.getElementById('status');
+const rowsEl = document.getElementById('rows');
+const totalEl = document.getElementById('total');
+const pagerEl = document.getElementById('pager');
+const monthsEl = document.getElementById('months');
+const monthRowsEl = document.getElementById('month-rows');
+
+const LIMIT = 12;
+let offset = 0;
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function setStatus(text, isError) {
+  statusEl.textContent = text || '';
+  statusEl.className = isError ? 'status err' : 'status';
+}
+
+function money(value) {
+  const s = (Number(value) || 0).toFixed(2);
+  const parts = s.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+}
+
+function rowHtml(item) {
+  const thumb = item.file_name
+    ? `<img src="/uploads/${encodeURIComponent(item.file_name)}" alt="" loading="lazy">`
+    : '';
+  let flag = '';
+  if (item.status === 'failed') {
+    flag = '<span class="flag">识别失败</span>';
+  } else if (item.status === 'warn') {
+    flag = '<span class="flag warn">需复核</span>';
+  }
+
+  const warns = item.warnings || [];
+  const warnLine = warns.length
+    ? `<div class="warn-text" title="${esc(warns.join(' / '))}">${esc(warns[0])}</div>`
+    : '';
+
+  return `
+    <tr class="${item.status === 'warn' ? 'is-warn' : ''}">
+      <td class="c-thumb"><div class="thumb">${thumb}</div></td>
+      <td>
+        <div class="seller">${esc(item.seller_name) || '未识别销售方'}</div>
+        <div class="inv-num">${esc(item.invoice_num) || '—'}</div>
+        ${warnLine}
+      </td>
+      <td class="c-date num">${esc(item.invoice_date) || '—'}</td>
+      <td class="c-type">${esc(item.invoice_type) || '—'}</td>
+      <td class="c-amount"><span class="amount">${money(item.total_yuan)}</span>${flag}</td>
+    </tr>`;
+}
+
+function render(data) {
+  totalEl.textContent = data.total;
+
+  if (!data.items.length) {
+    rowsEl.innerHTML = `
+      <tr><td colspan="5">
+        <div class="empty">
+          <strong>还没有票据</strong>
+          <span>上传第一张发票,它会记在这里。</span>
+        </div>
+      </td></tr>`;
+  } else {
+    rowsEl.innerHTML = data.items.map(rowHtml).join('');
+  }
+
+  const pages = Math.max(1, Math.ceil(data.total / data.limit));
+  const page = Math.floor(data.offset / data.limit) + 1;
+
+  pagerEl.innerHTML = `
+    <button class="btn-ghost" id="prev" ${page <= 1 ? 'disabled' : ''}>上一页</button>
+    <button class="btn-ghost" id="next" ${page >= pages ? 'disabled' : ''}>下一页</button>
+    <span class="page-no">第 <span class="num">${page}</span> / <span class="num">${pages}</span> 页</span>`;
+
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  if (prev) prev.onclick = () => { offset = Math.max(0, offset - LIMIT); loadList(); };
+  if (next) next.onclick = () => { offset = offset + LIMIT; loadList(); };
+}
+
+async function loadStats() {
+  try {
+    const resp = await fetch('/stats');
+    if (!resp.ok) return;
+    const s = await resp.json();
+
+    document.getElementById('k-total').textContent = '¥' + money(s.total_cents / 100);
+    document.getElementById('k-month').textContent = '¥' + money(s.month_cents / 100);
+    document.getElementById('k-month-count').textContent = s.month_count;
+
+    const list = (s.by_month || []).slice().reverse();
+    if (!list.length) { monthsEl.hidden = true; return; }
+
+    const max = Math.max.apply(null, list.map(m => m.cents)) || 1;
+    monthsEl.hidden = false;
+    monthRowsEl.innerHTML = list.map(m => {
+      const pct = Math.max(2, (m.cents / max) * 100);
+      return `<div class="m-row">
+        <span class="m-label num">${esc(m.month)}</span>
+        <span class="m-bar"><i style="width:${pct.toFixed(1)}%"></i></span>
+        <span class="m-value num">${money(m.cents / 100)}</span>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    /* 统计失败不影响列表 */
+  }
+}
+
+async function loadList() {
+  try {
+    const resp = await fetch(`/invoices?limit=${LIMIT}&offset=${offset}`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || ('HTTP ' + resp.status));
+    render(data);
+  } catch (err) {
+    rowsEl.innerHTML = `<tr><td colspan="5"><div class="empty"><strong>列表加载失败</strong><span>${esc(err.message)}</span></div></td></tr>`;
+  }
+}
+
+pickBtn.onclick = () => fileInput.click();
+
+fileInput.onchange = async () => {
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) return;
+
+  pickBtn.disabled = true;
+  setStatus('正在识别 ' + file.name + ' …');
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  try {
+    const resp = await fetch('/upload', { method: 'POST', body: fd });
+    const data = await resp.json();
+
+    if (!resp.ok) {
+      setStatus(data.error || data.detail || ('HTTP ' + resp.status), true);
+    } else {
+      setStatus(data.duplicated ? '这张票录过了,已定位到原记录。' : '已归档。');
+      offset = 0;
+      await loadList();
+      await loadStats();
+    }
+  } catch (err) {
+    setStatus('网络错误:' + err.message, true);
+  } finally {
+    pickBtn.disabled = false;
+    fileInput.value = '';
+  }
+};
+
+loadList();
+loadStats();
+</script>
+</body>
+</html>

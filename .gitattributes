@@ -1,0 +1,10 @@
+# 统一换行符：仓库内和工作区都用 LF，避免 Windows 与 Linux 的差异
+* text=auto eol=lf
+
+# 二进制文件不参与换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.xlsx binary
+*.db binary
